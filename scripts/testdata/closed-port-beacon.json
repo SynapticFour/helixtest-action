@@ -1,0 +1,26 @@
+{
+  "services": [
+    {
+      "service": "Beacon",
+      "tests": [
+        {
+          "name": "Beacon /query reachable",
+          "status": "fail"
+        },
+        {
+          "name": "Beacon boolean response (official schema)",
+          "status": "fail"
+        },
+        {
+          "name": "Beacon known variant exists",
+          "status": "skip"
+        },
+        {
+          "name": "Beacon absent variant returns false",
+          "status": "skip"
+        }
+      ]
+    }
+  ],
+  "skipped_services": ["WES", "TES"]
+}

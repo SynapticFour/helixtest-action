@@ -7,37 +7,40 @@ Details the README points at. Inputs and the usage example stay in the README. D
 | What | Value |
 |------|--------|
 | This action | Pin a commit SHA. The default branch moves. Do not use `@main` as the primary example. |
-| HelixTest binaries | GitHub Release `v0.1.3` (`helixtest-*` plus `.sha256`). `action.yml` sets `version` default to `v0.1.3`. |
+| HelixTest archive | GitHub Release `v0.1.7` (`helixtest-*.tar.gz` plus the matching line in `.sha256`). `action.yml` sets `version` default to `v0.1.7`. |
 | Schema source of truth | Published GA4GH OpenAPI, vendored in HelixTest. The Ferrum [utoipa dump](https://github.com/SynapticFour/Ferrum/blob/main/docs/openapi/ferrum.openapi.json) is an implementation map only. |
-| Default `--mode` | `ferrum` |
+| Default `--mode` | `generic` |
 
-The published HelixTest tag `v0.1.3` peels to `1832c043e1679ec283cb2113510ee33684317cce`. HelixTest's default branch is later than that tag. This action downloads the release assets for the `version` input. It does not build HelixTest's default branch.
+HelixTest's default branch may be later than tag `v0.1.7`. This action downloads the release archive for the `version` input. It does not build the default branch. The archive is required: the binary looks for `profiles/` next to itself, and the bare binary asset does not include that directory.
 
 ## Modes
 
 | Mode | What it runs | What it is not |
 |------|----------------|----------------|
-| `ferrum` | HelixTest against a running Ferrum, or a compatible HTTP surface | Not authentication unless your stack turned it on. Not certification. |
+| `generic` | Public GA4GH HTTP APIs at the URLs you set. This is the default. | Not a Ferrum-specific profile. Not certification. |
+| `ferrum` | HelixTest against a running Ferrum, or a compatible HTTP surface. | Not authentication unless your stack turned it on. |
 | `ferrum+infra` | The same, plus ga4gh-infra (broker, registry, Passport-on-DRS). The stack must already be up. | Not this action starting Compose. |
-| GHCR auth-on | HS256 JWT on published `ferrum:edge` | Not this action. That job lives in HelixTest (`.github/workflows/live-ferrum-ghcr-auth.yml`). |
+| `ferrum-africa` | The Africa profile selected by HelixTest's `--africa-profile`. Pass that flag through `extra-args` if you need one other than `all`. | Not this action starting a stack. |
+| GHCR auth-on | HS256 JWT on published `ferrum:edge` | Not this action. That job lives in HelixTest. |
 
-`ferrum+infra` after you started Ferrum `make up-pilot-local`, or the equivalent:
+`generic` against a Beacon you already started:
 
 ```yaml
 - uses: SynapticFour/helixtest-action@SHA
   with:
-    version: v0.1.3
-    mode: ferrum+infra
-    profile: ferrum-infra-pilot
-  env:
-    GATEWAY_BASE: http://127.0.0.1:8080
+    version: v0.1.7
+    mode: generic
+    only: beacon
+    beacon-url: http://127.0.0.1:5050/ga4gh/beacon/v2
 ```
+
+`ferrum+infra` after you started Ferrum `make up-pilot-local`, or the equivalent. Set the service URLs the profile does not already match. HelixTest reads `BEACON_URL`, `WES_URL`, `TES_URL`, `DRS_URL`, `TRS_URL`, `HTSGET_URL`, and `AUTH_URL`. It does not read `GATEWAY_BASE`.
 
 Replace `SHA` with the commit you have read.
 
 ## Runners
 
-Release assets exist for linux-gnu x86_64, linux-gnu aarch64, and darwin aarch64. `action.yml` maps `Linux-x86_64`, `Linux-aarch64`, `Linux-arm64`, and `Darwin-arm64` to those assets. Any other runner fails and prints that list. There is no Windows binary.
+Release archives exist for linux-gnu x86_64, linux-gnu aarch64, and darwin aarch64. `action.yml` maps `Linux-x86_64`, `Linux-aarch64`, `Linux-arm64`, and `Darwin-arm64` to those archives. Any other runner fails and prints that list. There is no Windows archive.
 
 ## What this is not
 

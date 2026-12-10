@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 name: HelixTest
-description: Run the HelixTest GA4GH conformance CLI against a running target.
+description: Run a pinned HelixTest release against a GA4GH HTTP service you already started.
 author: Synaptic Four
 branding:
   icon: check-circle
@@ -8,42 +8,83 @@ branding:
 
 inputs:
   version:
-    description: HelixTest GitHub Release tag (binary pin).
+    description: HelixTest GitHub Release tag. The action downloads that release archive, not the default branch.
     required: false
-    default: "v0.1.3"
+    default: "v0.1.7"
   mode:
-    description: "helixtest --mode (ferrum or ferrum+infra). Does not start servers."
+    description: "helixtest --mode. generic talks to public GA4GH HTTP APIs. ferrum, ferrum-africa, and ferrum+infra are opt-in. This action does not start servers."
     required: false
-    default: "ferrum"
+    default: "generic"
   profile:
-    description: "Optional --profile (e.g. ferrum-infra-pilot). Empty = CLI default."
+    description: "Optional --profile, for example ferrum-infra-pilot. Empty uses the mode default. Profiles come from the release archive, next to the binary."
     required: false
     default: ""
   only:
-    description: "Optional --only surface (e.g. beacon). Empty = --all."
+    description: "Optional services, comma-separated (beacon, wes, tes, drs, trs, htsget, auth). Empty runs the whole suite. The action always passes --all, because --only alone exits 0 without running."
     required: false
     default: ""
   fail-level:
-    description: "--fail-level (exit non-zero at this HelixTest level)."
+    description: "Minimum compliance level 0-5. HelixTest also exits 1 when any case failed."
     required: false
     default: "2"
-  extra-args:
-    description: Extra arguments appended to helixtest (shell-split, no secrets).
+  beacon-url:
+    description: "Sets BEACON_URL when not empty. Include the path the service uses, for example http://127.0.0.1:5050/ga4gh/beacon/v2."
     required: false
     default: ""
+  wes-url:
+    description: "Sets WES_URL when not empty."
+    required: false
+    default: ""
+  tes-url:
+    description: "Sets TES_URL when not empty."
+    required: false
+    default: ""
+  drs-url:
+    description: "Sets DRS_URL when not empty."
+    required: false
+    default: ""
+  trs-url:
+    description: "Sets TRS_URL when not empty."
+    required: false
+    default: ""
+  htsget-url:
+    description: "Sets HTSGET_URL when not empty."
+    required: false
+    default: ""
+  auth-url:
+    description: "Sets AUTH_URL when not empty."
+    required: false
+    default: ""
+  extra-args:
+    description: Extra arguments appended to helixtest. Split on spaces. Do not put secrets here.
+    required: false
+    default: ""
+  report-path:
+    description: JSON report path. A relative path is written under GITHUB_WORKSPACE.
+    required: false
+    default: "helixtest-report.json"
+  verbose:
+    description: Pass --verbose.
+    required: false
+    default: "false"
   run:
-    description: "Set to false to only install the binary (this repo's CI)."
+    description: "false only installs the binary and checks --help. This repository's download job uses that."
     required: false
     default: "true"
   github-token:
-    description: Token for downloading the public HelixTest release (optional).
+    description: Token for the public HelixTest release download.
     required: false
     default: ${{ github.token }}
+
+outputs:
+  report-path:
+    description: Absolute path of the JSON report. Empty when run is false.
+    value: ${{ steps.run.outputs.report-path }}
 
 runs:
   using: composite
   steps:
-    - name: Install HelixTest binary
+    - name: Install HelixTest release archive
       shell: bash
       env:
         HELIXTEST_VERSION: ${{ inputs.version }}
@@ -55,42 +96,118 @@ runs:
           Linux-aarch64|Linux-arm64) ASSET="helixtest-aarch64-unknown-linux-gnu" ;;
           Darwin-arm64) ASSET="helixtest-aarch64-apple-darwin" ;;
           *)
-            echo "No HelixTest ${HELIXTEST_VERSION} binary for $(uname -s) $(uname -m)." >&2
-            echo "Published assets: linux-gnu x86_64/aarch64, darwin aarch64." >&2
+            echo "No HelixTest ${HELIXTEST_VERSION} archive for $(uname -s) $(uname -m)." >&2
+            echo "Published archives: linux-gnu x86_64, linux-gnu aarch64, darwin aarch64." >&2
             exit 1
             ;;
         esac
         BASE="https://github.com/SynapticFour/HelixTest/releases/download/${HELIXTEST_VERSION}"
-        curl -fsSL -o "${RUNNER_TEMP}/${ASSET}" "${BASE}/${ASSET}"
-        curl -fsSL -o "${RUNNER_TEMP}/${ASSET}.sha256" "${BASE}/${ASSET}.sha256"
-        (cd "${RUNNER_TEMP}" && shasum -a 256 -c "${ASSET}.sha256")
-        chmod +x "${RUNNER_TEMP}/${ASSET}"
-        ln -sf "${RUNNER_TEMP}/${ASSET}" "${RUNNER_TEMP}/helixtest"
-        echo "${RUNNER_TEMP}" >> "${GITHUB_PATH}"
-        "${RUNNER_TEMP}/helixtest" --help >/dev/null
+        SUM="${RUNNER_TEMP}/${ASSET}.sha256"
+        TAR="${RUNNER_TEMP}/${ASSET}.tar.gz"
+        curl -fsSL -o "${SUM}" "${BASE}/${ASSET}.sha256"
+        curl -fsSL -o "${TAR}" "${BASE}/${ASSET}.tar.gz"
+        want="$(awk -v name="${ASSET}.tar.gz" '$2 == name { print $1 }' "${SUM}")"
+        if [ -z "${want}" ]; then
+          echo "Checksum file has no line for ${ASSET}.tar.gz" >&2
+          cat "${SUM}" >&2
+          exit 1
+        fi
+        if command -v sha256sum >/dev/null 2>&1; then
+          got="$(sha256sum "${TAR}" | awk '{ print $1 }')"
+        else
+          got="$(shasum -a 256 "${TAR}" | awk '{ print $1 }')"
+        fi
+        if [ "${got}" != "${want}" ]; then
+          echo "Checksum mismatch for ${ASSET}.tar.gz" >&2
+          echo "expected ${want}" >&2
+          echo "got      ${got}" >&2
+          exit 1
+        fi
+        DEST="${RUNNER_TEMP}/helixtest-dist"
+        rm -rf "${DEST}"
+        mkdir -p "${DEST}"
+        tar -xzf "${TAR}" -C "${DEST}"
+        BIN="$(find "${DEST}" -type f -name helixtest | head -n 1)"
+        if [ -z "${BIN}" ] || [ ! -d "$(dirname "${BIN}")/profiles" ]; then
+          echo "Archive did not contain helixtest next to profiles/." >&2
+          find "${DEST}" -maxdepth 3 -print >&2
+          exit 1
+        fi
+        chmod +x "${BIN}"
+        echo "$(dirname "${BIN}")" >> "${GITHUB_PATH}"
+        "${BIN}" --version
+        "${BIN}" --help >/dev/null
 
     - name: Run HelixTest
+      id: run
       if: ${{ inputs.run != 'false' }}
       shell: bash
       env:
         HELIXTEST_MODE: ${{ inputs.mode }}
-        HELIXTEST_PROFILE: ${{ inputs.profile }}
+        INPUT_PROFILE: ${{ inputs.profile }}
         HELIXTEST_ONLY: ${{ inputs.only }}
         HELIXTEST_FAIL_LEVEL: ${{ inputs.fail-level }}
         HELIXTEST_EXTRA: ${{ inputs.extra-args }}
+        HELIXTEST_VERBOSE: ${{ inputs.verbose }}
+        HELIXTEST_REPORT: ${{ inputs.report-path }}
+        INPUT_BEACON_URL: ${{ inputs.beacon-url }}
+        INPUT_WES_URL: ${{ inputs.wes-url }}
+        INPUT_TES_URL: ${{ inputs.tes-url }}
+        INPUT_DRS_URL: ${{ inputs.drs-url }}
+        INPUT_TRS_URL: ${{ inputs.trs-url }}
+        INPUT_HTSGET_URL: ${{ inputs.htsget-url }}
+        INPUT_AUTH_URL: ${{ inputs.auth-url }}
+        SUMMARIZE: ${{ github.action_path }}/scripts/summarize.py
       run: |
         set -euo pipefail
-        cmd=(helixtest --mode "${HELIXTEST_MODE}" --report json --fail-level "${HELIXTEST_FAIL_LEVEL}")
-        if [ -n "${HELIXTEST_ONLY}" ]; then
-          cmd+=(--only "${HELIXTEST_ONLY}")
-        else
-          cmd+=(--all)
+        if [ -n "${INPUT_BEACON_URL}" ]; then export BEACON_URL="${INPUT_BEACON_URL}"; fi
+        if [ -n "${INPUT_WES_URL}" ]; then export WES_URL="${INPUT_WES_URL}"; fi
+        if [ -n "${INPUT_TES_URL}" ]; then export TES_URL="${INPUT_TES_URL}"; fi
+        if [ -n "${INPUT_DRS_URL}" ]; then export DRS_URL="${INPUT_DRS_URL}"; fi
+        if [ -n "${INPUT_TRS_URL}" ]; then export TRS_URL="${INPUT_TRS_URL}"; fi
+        if [ -n "${INPUT_HTSGET_URL}" ]; then export HTSGET_URL="${INPUT_HTSGET_URL}"; fi
+        if [ -n "${INPUT_AUTH_URL}" ]; then export AUTH_URL="${INPUT_AUTH_URL}"; fi
+        # An empty HELIXTEST_PROFILE is not "no profile". HelixTest then looks for profiles/.toml.
+        if [ -n "${INPUT_PROFILE}" ]; then
+          export HELIXTEST_PROFILE="${INPUT_PROFILE}"
+        elif [ -z "${HELIXTEST_PROFILE:-}" ]; then
+          unset HELIXTEST_PROFILE || true
         fi
-        if [ -n "${HELIXTEST_PROFILE}" ]; then
+
+        report="${HELIXTEST_REPORT}"
+        case "${report}" in
+          /*) ;;
+          *) report="${GITHUB_WORKSPACE}/${report}" ;;
+        esac
+        mkdir -p "$(dirname "${report}")"
+
+        # --all is required. --only without --all prints "Nothing to do" and exits 0.
+        cmd=(helixtest --all --mode "${HELIXTEST_MODE}" --report json --fail-level "${HELIXTEST_FAIL_LEVEL}")
+        if [ "${HELIXTEST_VERBOSE}" = "true" ]; then
+          cmd+=(--verbose)
+        fi
+        if [ -n "${HELIXTEST_PROFILE:-}" ]; then
           cmd+=(--profile "${HELIXTEST_PROFILE}")
         fi
-        # shellcheck disable=SC2206
-        extra=( ${HELIXTEST_EXTRA} )
-        cmd+=("${extra[@]}")
+        if [ -n "${HELIXTEST_ONLY}" ]; then
+          IFS=', ' read -r -a surfaces <<< "${HELIXTEST_ONLY}"
+          for surface in "${surfaces[@]}"; do
+            [ -n "${surface}" ] || continue
+            cmd+=(--only "${surface}")
+          done
+        fi
+        if [ -n "${HELIXTEST_EXTRA}" ]; then
+          # shellcheck disable=SC2206
+          extra=( ${HELIXTEST_EXTRA} )
+          cmd+=("${extra[@]}")
+        fi
         echo "Running: ${cmd[*]}"
-        "${cmd[@]}"
+        set +e
+        "${cmd[@]}" > "${report}"
+        ec=$?
+        set -e
+        echo "report-path=${report}" >> "${GITHUB_OUTPUT}"
+        if [ -f "${SUMMARIZE}" ]; then
+          python3 "${SUMMARIZE}" "${report}" || echo "Could not summarize ${report}." >&2
+        fi
+        exit "${ec}"
