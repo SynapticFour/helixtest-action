@@ -144,7 +144,7 @@ runs:
       shell: bash
       env:
         HELIXTEST_MODE: ${{ inputs.mode }}
-        HELIXTEST_PROFILE: ${{ inputs.profile }}
+        INPUT_PROFILE: ${{ inputs.profile }}
         HELIXTEST_ONLY: ${{ inputs.only }}
         HELIXTEST_FAIL_LEVEL: ${{ inputs.fail-level }}
         HELIXTEST_EXTRA: ${{ inputs.extra-args }}
@@ -167,6 +167,12 @@ runs:
         if [ -n "${INPUT_TRS_URL}" ]; then export TRS_URL="${INPUT_TRS_URL}"; fi
         if [ -n "${INPUT_HTSGET_URL}" ]; then export HTSGET_URL="${INPUT_HTSGET_URL}"; fi
         if [ -n "${INPUT_AUTH_URL}" ]; then export AUTH_URL="${INPUT_AUTH_URL}"; fi
+        # An empty HELIXTEST_PROFILE is not "no profile". HelixTest then looks for profiles/.toml.
+        if [ -n "${INPUT_PROFILE}" ]; then
+          export HELIXTEST_PROFILE="${INPUT_PROFILE}"
+        elif [ -z "${HELIXTEST_PROFILE:-}" ]; then
+          unset HELIXTEST_PROFILE || true
+        fi
 
         report="${HELIXTEST_REPORT}"
         case "${report}" in
@@ -180,7 +186,7 @@ runs:
         if [ "${HELIXTEST_VERBOSE}" = "true" ]; then
           cmd+=(--verbose)
         fi
-        if [ -n "${HELIXTEST_PROFILE}" ]; then
+        if [ -n "${HELIXTEST_PROFILE:-}" ]; then
           cmd+=(--profile "${HELIXTEST_PROFILE}")
         fi
         if [ -n "${HELIXTEST_ONLY}" ]; then

@@ -9,6 +9,7 @@
 - The run always passes `--all`. `--only` without `--all` exits 0 and does not run.
 - The checksum check uses the archive line in `.sha256`. The file also names the bare binary, which this action does not keep.
 - URL inputs set `BEACON_URL`, `WES_URL`, `TES_URL`, `DRS_URL`, `TRS_URL`, `HTSGET_URL`, and `AUTH_URL`. HelixTest v0.1.7 does not read `GATEWAY_BASE`.
+- An empty `profile` input does not set `HELIXTEST_PROFILE`. An empty value makes HelixTest look for `profiles/.toml` and exit before any HTTP check.
 
 ### Added
 
