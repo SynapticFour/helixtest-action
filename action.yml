@@ -10,7 +10,7 @@ inputs:
   version:
     description: HelixTest GitHub Release tag. The action downloads that release archive, not the default branch.
     required: false
-    default: "v0.1.7"
+    default: "v0.2.4"
   mode:
     description: "helixtest --mode. generic talks to public GA4GH HTTP APIs. ferrum, ferrum-africa, and ferrum+infra are opt-in. This action does not start servers."
     required: false
