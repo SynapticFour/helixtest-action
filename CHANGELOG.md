@@ -4,7 +4,9 @@
 
 ### Changed
 
-- Default HelixTest pin is release **v0.1.7**. The action installs the release archive, so `profiles/` sits next to the binary. The bare binary cannot see profiles.
+- Default HelixTest pin is release **v0.2.4** (was v0.1.7). Releases from v0.2.2 on keep requests on the target host and limit the size of answers. A server that passed with v0.1.7 can get more findings. Name `version: v0.1.7` to stay on the old one.
+- The licence file is the unchanged Apache-2.0 text, so GitHub recognises it. The licence is the same.
+- Before that, the default pin was release **v0.1.7**. The action installs the release archive, so `profiles/` sits next to the binary. The bare binary cannot see profiles.
 - Default `--mode` is `generic`, matching the HelixTest CLI. `ferrum` is opt-in.
 - The run always passes `--all`. `--only` without `--all` exits 0 and does not run.
 - The checksum check uses the archive line in `.sha256`. The file also names the bare binary, which this action does not keep.

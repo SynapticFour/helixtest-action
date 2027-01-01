@@ -1,4 +1,4 @@
-# Prove the action installs HelixTest v0.1.7 and that a closed port is a failure.
+# Prove the action installs HelixTest v0.2.4 and that a closed port is a failure.
 # Does not start a GA4GH server. Not GA4GH certification.
 
 name: CI
@@ -31,7 +31,7 @@ jobs:
         run: test -f action.yml && test -f README.md && test -f LICENSE
       - uses: ./
         with:
-          version: v0.1.7
+          version: v0.2.4
           run: "false"
 
   closed-port:
@@ -43,7 +43,7 @@ jobs:
         continue-on-error: true
         uses: ./
         with:
-          version: v0.1.7
+          version: v0.2.4
           mode: generic
           only: beacon
           fail-level: "0"

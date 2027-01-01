@@ -7,11 +7,11 @@ Details the README points at. Inputs and the usage example stay in the README. D
 | What | Value |
 |------|--------|
 | This action | Pin a commit SHA. The default branch moves. Do not use `@main` as the primary example. |
-| HelixTest archive | GitHub Release `v0.1.7` (`helixtest-*.tar.gz` plus the matching line in `.sha256`). `action.yml` sets `version` default to `v0.1.7`. |
+| HelixTest archive | GitHub Release `v0.2.4` (`helixtest-*.tar.gz` plus the matching line in `.sha256`). `action.yml` sets `version` default to `v0.2.4`. |
 | Schema source of truth | Published GA4GH OpenAPI, vendored in HelixTest. The Ferrum [utoipa dump](https://github.com/SynapticFour/Ferrum/blob/main/docs/openapi/ferrum.openapi.json) is an implementation map only. |
 | Default `--mode` | `generic` |
 
-HelixTest's default branch may be later than tag `v0.1.7`. This action downloads the release archive for the `version` input. It does not build the default branch. The archive is required: the binary looks for `profiles/` next to itself, and the bare binary asset does not include that directory.
+HelixTest's default branch may be later than tag `v0.2.4`. This action downloads the release archive for the `version` input. It does not build the default branch. The archive is required: the binary looks for `profiles/` next to itself, and the bare binary asset does not include that directory.
 
 ## Modes
 
@@ -28,7 +28,7 @@ HelixTest's default branch may be later than tag `v0.1.7`. This action downloads
 ```yaml
 - uses: SynapticFour/helixtest-action@SHA
   with:
-    version: v0.1.7
+    version: v0.2.4
     mode: generic
     only: beacon
     beacon-url: http://127.0.0.1:5050/ga4gh/beacon/v2

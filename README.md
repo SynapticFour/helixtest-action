@@ -6,7 +6,7 @@ For someone who wants that check in GitHub Actions without building HelixTest in
 
 **Status: No public status is recorded.** The claims registry has no stage for this action.
 
-The program is the HelixTest release `v0.1.7`, taken from that release's archive so the binary sits next to its profiles. Results are not GA4GH certification. The action does not start Ferrum, ga4gh-infra, or any other server. Signed evidence stays in [HELIOS](https://github.com/SynapticFour/HELIOS).
+The program is the HelixTest release `v0.2.4`, taken from that release's archive so the binary sits next to its profiles. Results are not GA4GH certification. The action does not start Ferrum, ga4gh-infra, or any other server. Signed evidence stays in [HELIOS](https://github.com/SynapticFour/HELIOS).
 
 ## What it does
 
@@ -18,9 +18,9 @@ The program is the HelixTest release `v0.1.7`, taken from that release's archive
 ## Limits
 
 - A green run means `helixtest` exited 0. Any failed case exits 1, and a level below `fail-level` exits 1. It does not mean GA4GH certification, and it does not mean a server was started by this action. See [docs/FOR-EVALUATORS.md](docs/FOR-EVALUATORS.md).
-- The default pin is HelixTest `v0.1.7`, the default of `version` in `action.yml`. That tag is not HelixTest's default branch. This action does not build that branch.
+- The default pin is HelixTest `v0.2.4`, the default of `version` in `action.yml`. That tag is not HelixTest's default branch. This action does not build that branch.
 - Release archives exist for linux-gnu x86_64, linux-gnu aarch64, and darwin aarch64. Other runners fail with that list. There is no Windows archive.
-- URL inputs set `BEACON_URL`, `WES_URL`, `TES_URL`, `DRS_URL`, `TRS_URL`, `HTSGET_URL`, and `AUTH_URL`. HelixTest v0.1.7 does not read `GATEWAY_BASE`.
+- URL inputs set `BEACON_URL`, `WES_URL`, `TES_URL`, `DRS_URL`, `TRS_URL`, `HTSGET_URL`, and `AUTH_URL`. For htsget, HelixTest can also read `GATEWAY_BASE`; this action does not set it.
 - This action does not turn authentication on, does not issue Passports, and is not HELIOS.
 
 ## Quick start
@@ -30,7 +30,7 @@ Point the inputs at a service you already started.
 ```yaml
 - uses: SynapticFour/helixtest-action@SHA
   with:
-    version: v0.1.7
+    version: v0.2.4
     mode: generic
     only: beacon
     fail-level: "2"
@@ -45,7 +45,7 @@ You should see the step summary list passed, failed, and skipped cases, and the 
 
 | Input | Required | Default | What it does |
 |-------|----------|---------|--------------|
-| `version` | no | `v0.1.7` | HelixTest GitHub Release tag. The action downloads the archive. |
+| `version` | no | `v0.2.4` | HelixTest GitHub Release tag. The action downloads the archive. |
 | `mode` | no | `generic` | `helixtest --mode`. `generic`, `ferrum`, `ferrum-africa`, or `ferrum+infra`. Does not start servers. |
 | `profile` | no | empty | Optional `--profile`, for example `ferrum-infra-pilot`. Profiles are in the release archive. |
 | `only` | no | empty | Comma-separated `--only` services. Empty runs the whole suite. The action always passes `--all`. |
